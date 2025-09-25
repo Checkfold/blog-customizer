@@ -1,5 +1,4 @@
-// src/components/article-params-form/ArticleParamsForm.tsx
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ArrowButton } from 'src/ui/arrow-button';
 import { Button } from 'src/ui/button';
 import { Select } from 'src/ui/select';
@@ -7,6 +6,7 @@ import { RadioGroup } from 'src/ui/radio-group';
 import { Separator } from 'src/ui/separator';
 import {
 	ArticleStateType,
+	defaultArticleState,
 	fontFamilyOptions,
 	fontSizeOptions,
 	fontColors,
@@ -17,63 +17,60 @@ import {
 import styles from './ArticleParamsForm.module.scss';
 
 type ArticleParamsFormProps = {
-	isOpen: boolean;
-	formState: ArticleStateType;
-	onFormChange: (newState: ArticleStateType) => void;
-	onApply: () => void;
-	onReset: () => void;
-	onToggle: () => void;
+	onApply: (newState: ArticleStateType) => void;
 };
 
-export const ArticleParamsForm = ({
-	isOpen,
-	formState,
-	onFormChange,
-	onApply,
-	onReset,
-	onToggle,
-}: ArticleParamsFormProps) => {
+export const ArticleParamsForm = ({ onApply }: ArticleParamsFormProps) => {
+	const [isMenuOpen, setIsMenuOpen] = useState(false);
+	const [formState, setFormState] =
+		useState<ArticleStateType>(defaultArticleState);
 	const sidebarRef = useRef<HTMLDivElement>(null);
 
-	// Обработка клика вне сайдбара
+	// Закрытие по клику вне
 	useEffect(() => {
+		if (!isMenuOpen) return;
 		const handleClickOutside = (event: MouseEvent) => {
 			if (
 				sidebarRef.current &&
-				!sidebarRef.current.contains(event.target as Node) &&
-				isOpen
+				!sidebarRef.current.contains(event.target as Node)
 			) {
-				onToggle();
+				setIsMenuOpen(false);
 			}
 		};
 
 		document.addEventListener('mousedown', handleClickOutside);
 		return () => document.removeEventListener('mousedown', handleClickOutside);
-	}, [isOpen, onToggle]);
+	}, [isMenuOpen]);
 
 	const handleSubmit = (e: React.FormEvent) => {
 		e.preventDefault();
-		onApply();
+		onApply(formState);
+		setIsMenuOpen(false);
 	};
 
 	const handleReset = () => {
-		onReset();
+		setFormState(defaultArticleState);
+		onApply(defaultArticleState);
+		setIsMenuOpen(false);
 	};
 
 	const updateFormState = (key: keyof ArticleStateType, value: any) => {
-		onFormChange({
-			...formState,
+		setFormState((prev) => ({
+			...prev,
 			[key]: value,
-		});
+		}));
 	};
 
 	return (
 		<>
-			<ArrowButton isOpen={isOpen} onClick={onToggle} />
+			<ArrowButton
+				isOpen={isMenuOpen}
+				onClick={() => setIsMenuOpen(!isMenuOpen)}
+			/>
 			<aside
 				ref={sidebarRef}
 				className={`${styles.container} ${
-					isOpen ? styles.container_open : ''
+					isMenuOpen ? styles.container_open : ''
 				}`}>
 				<form className={styles.form} onSubmit={handleSubmit}>
 					<div>
